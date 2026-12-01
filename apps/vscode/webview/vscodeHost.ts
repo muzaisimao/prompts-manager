@@ -11,6 +11,7 @@ declare function acquireVsCodeApi(): VsCodeApi
 export type ExtensionToWebviewMessage =
   | { type: 'doc'; content: string; settings?: Settings }
   | { type: 'settings'; settings: Settings }
+  | { type: 'jump'; blockIndex: number }
   | { type: 'confirmResult'; requestId: string; choice: string | undefined }
 
 /** webview 发给扩展的消息 */
@@ -27,6 +28,7 @@ export function createVSCodeBridge() {
   let latestContent = ''
   const pendingConfirms = new Map<string, (choice: string | undefined) => void>()
   const docListeners = new Set<(content: string) => void>()
+  const jumpListeners = new Set<(blockIndex: number) => void>()
   let reqSeq = 0
 
   function onMessage(event: MessageEvent<ExtensionToWebviewMessage>): void {
@@ -42,6 +44,11 @@ export function createVSCodeBridge() {
 
     if (msg.type === 'settings') {
       latestSettings = { ...defaultSettings, ...msg.settings }
+      return
+    }
+
+    if (msg.type === 'jump') {
+      for (const cb of jumpListeners) cb(msg.blockIndex)
       return
     }
 
@@ -103,11 +110,17 @@ export function createVSCodeBridge() {
     return () => docListeners.delete(cb)
   }
 
+  function onJump(cb: (blockIndex: number) => void): () => void {
+    jumpListeners.add(cb)
+    return () => jumpListeners.delete(cb)
+  }
+
   function dispose(): void {
     window.removeEventListener('message', onMessage)
     docListeners.clear()
+    jumpListeners.clear()
     pendingConfirms.clear()
   }
 
-  return { host, postReady, postEdit, onDocument, dispose }
+  return { host, postReady, postEdit, onDocument, onJump, dispose }
 }

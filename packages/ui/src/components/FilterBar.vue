@@ -2,25 +2,28 @@
 import { computed, ref } from 'vue'
 import type { FilterOptions, PromptStatus } from '@prompts-manager/core'
 
-/** 编辑区顶部的当前文件过滤条 */
-const props = withDefaults(
-  defineProps<{
-    modelValue: FilterOptions
-    allGroups: string[]
-    allTags: string[]
-    totalCount: number
-    visibleCount: number
-    showSearch?: boolean
-  }>(),
-  { showSearch: true },
-)
+/** 编辑区顶部统一的搜索、定位与过滤条 */
+const props = defineProps<{
+  modelValue: FilterOptions
+  filterMatchesOnly: boolean
+  matchIndex: number
+  matchCount: number
+  allGroups: string[]
+  allTags: string[]
+  totalCount: number
+  visibleCount: number
+}>()
 
 const emit = defineEmits<{
   'update:modelValue': [value: FilterOptions]
+  'update:filterMatchesOnly': [value: boolean]
+  prevMatch: []
+  nextMatch: []
 }>()
 
 const searchRef = ref<HTMLInputElement | null>(null)
 
+const hasQuery = computed(() => Boolean(props.modelValue.query?.trim()))
 const activeTag = computed(() => props.modelValue.tags?.[0] ?? '')
 
 const hasActiveFilter = computed(() => {
@@ -40,6 +43,19 @@ function patch(partial: Partial<FilterOptions>): void {
 
 function onQueryInput(event: Event): void {
   patch({ query: (event.target as HTMLInputElement).value })
+}
+
+function onSearchKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Enter' && hasQuery.value) {
+    event.preventDefault()
+    if (event.shiftKey) {
+      emit('prevMatch')
+    } else {
+      emit('nextMatch')
+    }
+  } else if (event.key === 'Escape') {
+    searchRef.value?.blur()
+  }
 }
 
 function onStatusChange(event: Event): void {
@@ -79,26 +95,61 @@ defineExpose({ focusSearch })
 
 <template>
   <div class="pm-filter-bar">
-    <div v-if="showSearch" class="pm-search-wrap">
-      <vscode-icon name="search" :size="14" class="pm-search-icon" />
-      <input
-        ref="searchRef"
-        type="text"
-        class="pm-search-input"
-        placeholder="过滤提示词（标题、正文、分组、标签）...  Ctrl/Cmd+F"
-        :value="modelValue.query ?? ''"
-        @input="onQueryInput"
-        @keydown.esc="searchRef?.blur()"
-      />
-      <button
-        v-if="modelValue.query"
-        type="button"
-        class="pm-clear-inline"
-        title="清空关键字"
-        @click="patch({ query: '' })"
-      >
-        <vscode-icon name="close" :size="12" />
-      </button>
+    <div class="pm-search-group">
+      <div class="pm-search-wrap">
+        <vscode-icon name="search" :size="14" class="pm-search-icon" />
+        <input
+          ref="searchRef"
+          type="text"
+          class="pm-search-input"
+          placeholder="搜索标题、正文、分组、标签...  Ctrl/Cmd+F"
+          :value="modelValue.query ?? ''"
+          @input="onQueryInput"
+          @keydown="onSearchKeydown"
+        />
+        <button
+          v-if="modelValue.query"
+          type="button"
+          class="pm-clear-inline"
+          title="清空关键字"
+          @click="patch({ query: '' })"
+        >
+          <vscode-icon name="close" :size="12" />
+        </button>
+      </div>
+
+      <div v-if="hasQuery" class="pm-search-nav">
+        <span class="pm-match-count" :class="{ 'is-zero': matchCount === 0 }">
+          {{ matchCount === 0 ? '无匹配' : `${matchIndex + 1} / ${matchCount}` }}
+        </span>
+        <button
+          type="button"
+          class="pm-nav-btn"
+          :disabled="matchCount === 0"
+          title="上一个匹配块 (Shift+Enter)"
+          @click="$emit('prevMatch')"
+        >
+          <vscode-icon name="arrow-up" :size="13" />
+        </button>
+        <button
+          type="button"
+          class="pm-nav-btn"
+          :disabled="matchCount === 0"
+          title="下一个匹配块 (Enter)"
+          @click="$emit('nextMatch')"
+        >
+          <vscode-icon name="arrow-down" :size="13" />
+        </button>
+        <button
+          type="button"
+          class="pm-mode-btn"
+          :class="{ 'is-active': filterMatchesOnly }"
+          :title="filterMatchesOnly ? '当前仅显示匹配块，点击显示全部并高亮' : '当前显示全部并高亮，点击仅看匹配块'"
+          @click="$emit('update:filterMatchesOnly', !filterMatchesOnly)"
+        >
+          {{ filterMatchesOnly ? '仅看匹配' : '显示全部' }}
+        </button>
+      </div>
     </div>
 
     <select
@@ -156,7 +207,7 @@ defineExpose({ focusSearch })
 .pm-filter-bar {
   position: sticky;
   top: 0;
-  z-index: 20;
+  z-index: 40;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -166,10 +217,18 @@ defineExpose({ focusSearch })
   background: var(--vscode-editor-background);
 }
 
+.pm-search-group {
+  display: flex;
+  flex: 1 1 260px;
+  align-items: center;
+  gap: 6px;
+  min-width: 220px;
+}
+
 .pm-search-wrap {
   position: relative;
   display: flex;
-  flex: 1 1 220px;
+  flex: 1;
   align-items: center;
 }
 
@@ -213,6 +272,72 @@ defineExpose({ focusSearch })
 .pm-clear-inline:hover {
   background: var(--vscode-toolbar-hoverBackground);
   color: var(--vscode-foreground);
+}
+
+.pm-search-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.pm-match-count {
+  min-width: 44px;
+  text-align: center;
+  color: var(--vscode-descriptionForeground);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.pm-match-count.is-zero {
+  color: var(--pm-danger-fg);
+}
+
+.pm-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--vscode-icon-foreground);
+  cursor: pointer;
+}
+
+.pm-nav-btn:hover:not(:disabled) {
+  background: var(--vscode-toolbar-hoverBackground);
+}
+
+.pm-nav-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.pm-mode-btn {
+  height: 24px;
+  padding: 0 7px;
+  border: 1px solid var(--vscode-widget-border);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--vscode-descriptionForeground);
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pm-mode-btn:hover {
+  background: var(--vscode-toolbar-hoverBackground);
+  color: var(--vscode-foreground);
+}
+
+.pm-mode-btn.is-active {
+  border-color: var(--vscode-focusBorder);
+  background: var(--pm-status-draft-bg);
+  color: var(--vscode-focusBorder);
 }
 
 .pm-select {

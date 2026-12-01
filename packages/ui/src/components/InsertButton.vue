@@ -28,11 +28,12 @@ defineEmits<{
 <style scoped>
 .pm-insert-row {
   position: relative;
+  z-index: 12;
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 18px;
-  margin: 2px 0;
+  height: 26px;
+  margin: 4px 0;
   opacity: 0;
   transition: opacity 0.14s ease;
 }
@@ -40,6 +41,7 @@ defineEmits<{
 .pm-insert-row:hover,
 .pm-insert-row:focus-within,
 .pm-insert-row.is-always {
+  z-index: 30;
   opacity: 1;
 }
 

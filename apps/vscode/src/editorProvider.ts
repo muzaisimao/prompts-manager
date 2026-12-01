@@ -22,13 +22,32 @@ function readSettings(): { autoMarkSent: boolean } {
 
 /** CustomTextEditorProvider：以 Notebook 界面打开 PROMPT(S).md */
 export class PromptEditorProvider implements vscode.CustomTextEditorProvider {
+  private readonly panels = new Map<string, vscode.WebviewPanel>()
+  private readonly pendingJumps = new Map<string, number>()
+
   constructor(private readonly extensionUri: vscode.Uri) {}
+
+  /** 打开提示词文件并跳转到指定索引的块 */
+  async jumpToBlock(uri: vscode.Uri, blockIndex: number): Promise<void> {
+    const key = uri.toString()
+    const existing = this.panels.get(key)
+    if (existing) {
+      existing.reveal()
+      void existing.webview.postMessage({ type: 'jump', blockIndex })
+      return
+    }
+    this.pendingJumps.set(key, blockIndex)
+    await vscode.commands.executeCommand('vscode.openWith', uri, NOTEBOOK_VIEW_TYPE)
+  }
 
   async resolveCustomTextEditor(
     document: vscode.TextDocument,
     webviewPanel: vscode.WebviewPanel,
     _token: vscode.CancellationToken,
   ): Promise<void> {
+    const docKey = document.uri.toString()
+    this.panels.set(docKey, webviewPanel)
+
     const webviewRoot = vscode.Uri.joinPath(this.extensionUri, 'out', 'webview')
     webviewPanel.webview.options = {
       enableScripts: true,
@@ -49,7 +68,7 @@ export class PromptEditorProvider implements vscode.CustomTextEditorProvider {
     }
 
     const changeDocSub = vscode.workspace.onDidChangeTextDocument((event) => {
-      if (event.document.uri.toString() !== document.uri.toString()) return
+      if (event.document.uri.toString() !== docKey) return
       if (event.contentChanges.length === 0) return
       const current = document.getText()
       if (current === lastWebviewText) {
@@ -72,6 +91,11 @@ export class PromptEditorProvider implements vscode.CustomTextEditorProvider {
 
       if (msg.type === 'ready') {
         postDocument()
+        const pending = this.pendingJumps.get(docKey)
+        if (pending !== undefined) {
+          this.pendingJumps.delete(docKey)
+          void webviewPanel.webview.postMessage({ type: 'jump', blockIndex: pending })
+        }
         return
       }
 
@@ -113,6 +137,9 @@ export class PromptEditorProvider implements vscode.CustomTextEditorProvider {
     })
 
     webviewPanel.onDidDispose(() => {
+      if (this.panels.get(docKey) === webviewPanel) {
+        this.panels.delete(docKey)
+      }
       changeDocSub.dispose()
       changeCfgSub.dispose()
       messageSub.dispose()

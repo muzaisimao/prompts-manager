@@ -16,6 +16,7 @@ const props = defineProps<{
   editingMeta: boolean
   copied: boolean
   highlighted: boolean
+  searchMatched?: boolean
   sortable: boolean
   canMoveUp: boolean
   canMoveDown: boolean
@@ -115,6 +116,7 @@ defineExpose({ focusEditor, selectRange })
       'is-selected': selected,
       'is-editing': selected && editing,
       'is-archived': block.meta.status === 'archived',
+      'is-search-match': searchMatched && !highlighted,
       'is-highlighted': highlighted,
       'drop-before': dropIndicator === 'before',
       'drop-after': dropIndicator === 'after',
@@ -125,8 +127,6 @@ defineExpose({ focusEditor, selectRange })
     @dragleave="$emit('dragLeave')"
     @drop="$emit('drop', $event)"
   >
-    <div class="pm-cell-gutter" />
-
     <div class="pm-cell-main">
       <header class="pm-cell-header">
         <span
@@ -262,7 +262,13 @@ defineExpose({ focusEditor, selectRange })
   opacity: 0.72;
 }
 
+.pm-cell.is-search-match {
+  border-color: rgba(210, 153, 34, 0.7);
+  background: color-mix(in srgb, rgba(210, 153, 34, 0.14) 40%, var(--vscode-notebook-cellEditorBackground, var(--vscode-editor-background)));
+}
+
 .pm-cell.is-highlighted {
+  border-color: var(--vscode-focusBorder);
   box-shadow: 0 0 0 2px var(--vscode-focusBorder);
 }
 
@@ -283,25 +289,6 @@ defineExpose({ focusEditor, selectRange })
 
 .pm-cell.drop-after::after {
   bottom: -4px;
-}
-
-.pm-cell-gutter {
-  flex-shrink: 0;
-  width: 4px;
-  border-radius: 4px 0 0 4px;
-  background: transparent;
-}
-
-.pm-cell.is-selected .pm-cell-gutter {
-  background: repeating-linear-gradient(
-    to bottom,
-    var(--vscode-notebook-focusedCellBorder, var(--vscode-focusBorder)) 0 6px,
-    transparent 6px 10px
-  );
-}
-
-.pm-cell.is-editing .pm-cell-gutter {
-  background: var(--vscode-notebook-focusedCellBorder, var(--vscode-focusBorder));
 }
 
 .pm-cell-main {

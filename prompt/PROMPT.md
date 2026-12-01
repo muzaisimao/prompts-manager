@@ -1,3 +1,6 @@
+---
+tags: [demo]
+---
 Github Action 要发布Releases：
 Windows - setup.exe
 Mac - ARM .dmg
@@ -54,3 +57,21 @@ status: draft
 1. VSCode扩展，资源管理器里打开提示词文件，还是没有默认用这个扩展接管渲染
 2. 搜索框还是自己实现，放在上面，支持标题，内容搜索，标签过滤，做搜索结果定位、块级高亮和过滤（扩展和客户端保持一致）
 3. 中间的块选择聚集时（+新增提示词）按钮会被下面的块挡住
+---
+status: archived
+---
+
+问题修复
+1. Prompts Manage 里面只显示文件自己的路径就行，如“prompt/PROMPT.md”，前面不需要加prompts-manager
+2. Prompts Manage 下面提示词文件可以展开，下面是块列表
+3. 图标改为圆角矩形，现代化一点
+4. 块的左边框也是1px的线就行，现在挺奇怪，好像是3px左右的线段，
+---
+
+问题修复
+状态下拉选择，现在容易之间归档不见
+支持VSCode编辑器的快捷键（编辑，ctrl + d之类的，用编辑器实现）
+搜索关键字高亮
+打开提示词文件时，会打开两个VSCode标签页
+icon优化、desktop没有icon
+编辑器内容高度没计算对

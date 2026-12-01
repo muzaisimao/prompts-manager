@@ -9,8 +9,10 @@ import { createVSCodeBridge } from './vscodeHost'
 const bridge = createVSCodeBridge()
 const file = ref<PromptFile>(emptyFile())
 const loaded = ref(false)
+const highlightBlockId = ref<string | undefined>(undefined)
 let lastText = ''
 let stopDoc: (() => void) | null = null
+let stopJump: (() => void) | null = null
 
 function handleUpdateFile(next: PromptFile): void {
   file.value = next
@@ -27,11 +29,20 @@ onMounted(() => {
     lastText = content
     file.value = parse(content)
   })
+  stopJump = bridge.onJump((blockIndex) => {
+    const target = file.value.blocks[blockIndex]
+    if (!target) return
+    highlightBlockId.value = undefined
+    queueMicrotask(() => {
+      highlightBlockId.value = target.id
+    })
+  })
   bridge.postReady()
 })
 
 onBeforeUnmount(() => {
   stopDoc?.()
+  stopJump?.()
   bridge.dispose()
 })
 </script>
@@ -42,7 +53,7 @@ onBeforeUnmount(() => {
       v-if="loaded"
       :file="file"
       :host="bridge.host"
-      :show-search="false"
+      :highlight-block-id="highlightBlockId"
       @update:file="handleUpdateFile"
     />
   </div>

@@ -21,7 +21,9 @@
     "notebook"
   ],
   "main": "./out/extension.js",
-  "activationEvents": [],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "contributes": {
     "customEditors": [
       {
@@ -110,7 +112,7 @@
       "view/item/context": [
         {
           "command": "promptsManager.openAsText",
-          "when": "view == promptsManager.files",
+          "when": "view == promptsManager.files && viewItem == promptFile",
           "group": "inline"
         }
       ]

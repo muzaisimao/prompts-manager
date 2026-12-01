@@ -17,7 +17,6 @@ import type { Host } from '../host'
 import { defaultSettings } from '../settings'
 import type { Settings } from '../settings'
 import FilterBar from './FilterBar.vue'
-import FindWidget from './FindWidget.vue'
 import InsertButton from './InsertButton.vue'
 import PromptCell from './PromptCell.vue'
 import ToastBar from './ToastBar.vue'
@@ -31,13 +30,11 @@ const props = withDefaults(
     extraGroups?: string[]
     extraTags?: string[]
     highlightBlockId?: string
-    showSearch?: boolean
   }>(),
   {
     extraGroups: () => [],
     extraTags: () => [],
     highlightBlockId: undefined,
-    showSearch: true,
   },
 )
 
@@ -52,6 +49,9 @@ const filter = ref<FilterOptions>({
   group: '',
   tags: [],
 })
+
+const filterMatchesOnly = ref(true)
+const matchIndex = ref(0)
 
 const selectedId = ref<string | null>(props.file.blocks[0]?.id ?? null)
 const mode = ref<'command' | 'edit'>('command')
@@ -73,89 +73,8 @@ const draggingId = ref<string | null>(null)
 const dragOverId = ref<string | null>(null)
 const dragPosition = ref<'before' | 'after'>('before')
 
-const findWidgetRef = ref<InstanceType<typeof FindWidget> | null>(null)
+const filterBarRef = ref<InstanceType<typeof FilterBar> | null>(null)
 const cellRefs = new Map<string, InstanceType<typeof PromptCell>>()
-
-const findOpen = ref(false)
-const findQuery = ref('')
-const findMatchCase = ref(false)
-const findIndex = ref(0)
-
-interface FindMatch {
-  blockId: string
-  start: number
-  end: number
-}
-
-/** 计算当前可见块中的所有正文匹配位置 */
-const findMatches = computed<FindMatch[]>(() => {
-  const q = findQuery.value
-  if (!q) return []
-  const needle = findMatchCase.value ? q : q.toLowerCase()
-  const matches: FindMatch[] = []
-  for (const block of visibleBlocks.value) {
-    const hay = findMatchCase.value ? block.content : block.content.toLowerCase()
-    let from = 0
-    while (from <= hay.length) {
-      const idx = hay.indexOf(needle, from)
-      if (idx < 0) break
-      matches.push({ blockId: block.id, start: idx, end: idx + needle.length })
-      from = idx + Math.max(1, needle.length)
-    }
-  }
-  return matches
-})
-
-function jumpToMatch(index: number, focusText = false): void {
-  const list = findMatches.value
-  if (list.length === 0) return
-  const safeIdx = ((index % list.length) + list.length) % list.length
-  findIndex.value = safeIdx
-  const hit = list[safeIdx]
-  selectedId.value = hit.blockId
-  if (collapsedIds.value.has(hit.blockId)) {
-    const next = new Set(collapsedIds.value)
-    next.delete(hit.blockId)
-    collapsedIds.value = next
-  }
-  nextTick(() => {
-    document.querySelector(`[data-block-id="${hit.blockId}"]`)?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'center',
-    })
-    if (focusText) {
-      cellRefs.get(hit.blockId)?.selectRange(hit.start, hit.end)
-    }
-  })
-}
-
-function stepFind(delta: number): void {
-  if (findMatches.value.length === 0) return
-  jumpToMatch(findIndex.value + delta, false)
-  const hit = findMatches.value[findIndex.value]
-  if (hit) {
-    flashId.value = hit.blockId
-    if (flashTimer) clearTimeout(flashTimer)
-    flashTimer = setTimeout(() => {
-      flashId.value = null
-    }, 900)
-  }
-}
-
-function closeFind(): void {
-  const hit = findMatches.value[findIndex.value]
-  findOpen.value = false
-  if (hit) {
-    cellRefs.get(hit.blockId)?.selectRange(hit.start, hit.end)
-  }
-}
-
-watch([findQuery, findMatchCase], () => {
-  findIndex.value = 0
-  if (findMatches.value.length > 0) {
-    jumpToMatch(0, false)
-  }
-})
 
 function setCellRef(id: string, el: unknown): void {
   if (el) {
@@ -165,17 +84,39 @@ function setCellRef(id: string, el: unknown): void {
   }
 }
 
+const hasQuery = computed(() => Boolean(filter.value.query?.trim()))
+
+/** 非关键字筛选后的基础块列表 */
+const baseFilteredBlocks = computed(() =>
+  filterBlocks(props.file.blocks, { ...filter.value, query: '' }),
+)
+
+/** 匹配关键字的块列表（用于定位、计数与块级高亮） */
+const matchedBlocks = computed(() =>
+  hasQuery.value ? filterBlocks(baseFilteredBlocks.value, { query: filter.value.query, showArchived: true }) : [],
+)
+
+const matchedBlockIds = computed(() => new Set(matchedBlocks.value.map((b) => b.id)))
+
+const activeMatchBlockId = computed(() => {
+  if (!hasQuery.value || matchedBlocks.value.length === 0) return null
+  const safe = Math.min(matchIndex.value, matchedBlocks.value.length - 1)
+  return matchedBlocks.value[safe]?.id ?? null
+})
+
+const visibleBlocks = computed(() =>
+  hasQuery.value && filterMatchesOnly.value ? matchedBlocks.value : baseFilteredBlocks.value,
+)
+
 const isFiltered = computed(() => {
   const f = filter.value
   return Boolean(
-    f.query?.trim() ||
+    (filterMatchesOnly.value && f.query?.trim()) ||
       (f.status && f.status !== 'all') ||
       f.group ||
       (f.tags && f.tags.length > 0),
   )
 })
-
-const visibleBlocks = computed(() => filterBlocks(props.file.blocks, filter.value))
 
 const allGroups = computed(() => {
   const merged = new Set([...collectGroups([props.file]), ...(props.extraGroups ?? [])])
@@ -190,6 +131,36 @@ const allTags = computed(() => {
 function blockIndexInFile(id: string): number {
   return props.file.blocks.findIndex((b) => b.id === id)
 }
+
+function jumpToMatch(index: number): void {
+  const list = matchedBlocks.value
+  if (list.length === 0) return
+  const safeIdx = ((index % list.length) + list.length) % list.length
+  matchIndex.value = safeIdx
+  const target = list[safeIdx]
+  selectedId.value = target.id
+  if (collapsedIds.value.has(target.id)) {
+    const next = new Set(collapsedIds.value)
+    next.delete(target.id)
+    collapsedIds.value = next
+  }
+  nextTick(() => {
+    document.querySelector(`[data-block-id="${target.id}"]`)?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'center',
+    })
+  })
+}
+
+watch(
+  () => [filter.value.query, filter.value.status, filter.value.group, filter.value.tags, filterMatchesOnly.value],
+  () => {
+    matchIndex.value = 0
+    if (hasQuery.value && matchedBlocks.value.length > 0) {
+      jumpToMatch(0)
+    }
+  },
+)
 
 function showToast(message: string, actionLabel?: string, duration = 3500): void {
   toastMessage.value = message
@@ -342,8 +313,7 @@ function isEditableElement(target: EventTarget | null): boolean {
 function onKeydown(event: KeyboardEvent): void {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'f') {
     event.preventDefault()
-    findOpen.value = true
-    findWidgetRef.value?.focusInput()
+    filterBarRef.value?.focusSearch()
     return
   }
 
@@ -466,12 +436,17 @@ onBeforeUnmount(() => {
 <template>
   <div class="pm-notebook">
     <FilterBar
+      ref="filterBarRef"
       v-model="filter"
+      v-model:filter-matches-only="filterMatchesOnly"
+      :match-index="matchIndex"
+      :match-count="matchedBlocks.length"
       :all-groups="allGroups"
       :all-tags="allTags"
       :total-count="file.blocks.length"
       :visible-count="visibleBlocks.length"
-      :show-search="showSearch"
+      @prev-match="jumpToMatch(matchIndex - 1)"
+      @next-match="jumpToMatch(matchIndex + 1)"
     />
 
     <main class="pm-notebook-body">
@@ -497,7 +472,8 @@ onBeforeUnmount(() => {
             :collapsed="collapsedIds.has(block.id)"
             :editing-meta="editingMetaId === block.id"
             :copied="copiedId === block.id"
-            :highlighted="flashId === block.id"
+            :highlighted="flashId === block.id || activeMatchBlockId === block.id"
+            :search-matched="matchedBlockIds.has(block.id)"
             :sortable="!isFiltered"
             :can-move-up="!isFiltered && blockIndexInFile(block.id) > 0"
             :can-move-down="!isFiltered && blockIndexInFile(block.id) < file.blocks.length - 1"
@@ -543,18 +519,6 @@ onBeforeUnmount(() => {
         <InsertButton always-visible @insert="handleInsertAt(file.blocks.length)" />
       </template>
     </main>
-
-    <FindWidget
-      ref="findWidgetRef"
-      v-model:query="findQuery"
-      v-model:match-case="findMatchCase"
-      :open="findOpen"
-      :current-index="findIndex"
-      :total-matches="findMatches.length"
-      @next="stepFind(1)"
-      @prev="stepFind(-1)"
-      @close="closeFind"
-    />
 
     <ToastBar
       :message="toastMessage"
