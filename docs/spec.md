@@ -226,11 +226,11 @@ interface Host {
 - [x] 应用名、图标、窗口尺寸、NSIS 配置
 
 ### M4 VSCode 扩展（apps/vscode）
-- [ ] `CustomTextEditor` 注册（默认编辑器，匹配 `**/[Pp][Rr][Oo][Mm][Pp][Tt]{,[Ss]}.md`）
-- [ ] webview 加载 ui 构建产物，`VSCodeHost` 消息通信
-- [ ] 文档变更双向同步（webview ⇄ TextDocument）
-- [ ] TreeView、标题栏切换按钮、命令
-- [ ] 扩展图标、README、CHANGELOG、`.vscodeignore`
+- [x] `CustomTextEditor` 注册（默认编辑器，匹配 `**/[Pp][Rr][Oo][Mm][Pp][Tt]{,[Ss]}.md`）
+- [x] webview 加载 ui 构建产物，`VSCodeHost` 消息通信
+- [x] 文档变更双向同步（webview ⇄ TextDocument）
+- [x] TreeView、标题栏切换按钮、命令
+- [x] 扩展图标、README、CHANGELOG、`.vscodeignore`
 
 ### M5 发布
 - [ ] `scripts/sync-version`

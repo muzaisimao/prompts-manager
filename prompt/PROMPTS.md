@@ -131,10 +131,14 @@ EOF
 如果是这样的话，另一个团队从gitlab sync分支拉一个新分支，开发新功能，然后再合并到sync，gihub这边的代码能同步gitlab sync分支，然后再合并到main吗？
 
 ---
+status: archived
+---
 
 用方案C吧，然后写两个launch, 因为是给产品用的，越简单越好，默认dev不改，再加一个 mock脚本，然后现在的mock文件夹太乱了，按照功能目录划分一下，参考下面的文档
 https://vite-plugin-mock-dev-server.netlify.app/zh/guide/file-management
 
+---
+status: archived
 ---
 
 我们现在要改进工作流了，主要改的如下：
@@ -144,6 +148,8 @@ https://vite-plugin-mock-dev-server.netlify.app/zh/guide/file-management
 
 先确定方案，然后再进行操作
 
+---
+status: archived
 ---
 
 这一版可以了，现在有这几个要优化的，

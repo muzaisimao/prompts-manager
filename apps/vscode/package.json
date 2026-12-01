@@ -5,28 +5,136 @@
   "version": "0.1.0",
   "publisher": "simao",
   "license": "MIT",
+  "icon": "icon.png",
   "private": true,
   "engines": {
-    "vscode": "^1.90.0"
+    "vscode": "1.90.0"
   },
   "categories": [
+    "Notebooks",
     "Other"
+  ],
+  "keywords": [
+    "prompt",
+    "ai",
+    "markdown",
+    "notebook"
   ],
   "main": "./out/extension.js",
   "activationEvents": [],
-  "contributes": {},
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "promptsManager.notebook",
+        "displayName": "Prompts Manager",
+        "priority": "default",
+        "selector": [
+          {
+            "filenamePattern": "**/[Pp][Rr][Oo][Mm][Pp][Tt].[Mm][Dd]"
+          },
+          {
+            "filenamePattern": "**/[Pp][Rr][Oo][Mm][Pp][Tt][Ss].[Mm][Dd]"
+          }
+        ]
+      }
+    ],
+    "views": {
+      "explorer": [
+        {
+          "id": "promptsManager.files",
+          "name": "Prompts"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "promptsManager.openAsNotebook",
+        "title": "以 Notebook 打开",
+        "category": "Prompts Manager",
+        "icon": "$(notebook)"
+      },
+      {
+        "command": "promptsManager.openAsText",
+        "title": "以文本打开",
+        "category": "Prompts Manager",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "promptsManager.createPromptFile",
+        "title": "新建 PROMPT.md",
+        "category": "Prompts Manager",
+        "icon": "$(add)"
+      },
+      {
+        "command": "promptsManager.refreshFiles",
+        "title": "刷新提示词列表",
+        "category": "Prompts Manager",
+        "icon": "$(refresh)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "promptsManager.openAsText",
+          "when": "activeCustomEditorId == promptsManager.notebook",
+          "group": "navigation"
+        },
+        {
+          "command": "promptsManager.openAsNotebook",
+          "when": "resourceFilename =~ /prompts?\\.md$/i && activeCustomEditorId != promptsManager.notebook",
+          "group": "navigation"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "promptsManager.createPromptFile",
+          "when": "view == promptsManager.files",
+          "group": "navigation@1"
+        },
+        {
+          "command": "promptsManager.refreshFiles",
+          "when": "view == promptsManager.files",
+          "group": "navigation@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "promptsManager.openAsText",
+          "when": "view == promptsManager.files",
+          "group": "inline"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Prompts Manager",
+      "properties": {
+        "promptsManager.autoMarkSent": {
+          "type": "boolean",
+          "default": true,
+          "description": "复制草稿提示词后自动标记为已发送"
+        }
+      }
+    }
+  },
   "scripts": {
     "dev": "node build.mjs --watch",
     "build": "node build.mjs",
-    "typecheck": "tsc --noEmit",
-    "package": "node build.mjs && vsce package --no-dependencies"
+    "typecheck": "tsc --noEmit && vue-tsc --noEmit -p tsconfig.webview.json",
+    "package": "node build.mjs && vsce package --no-dependencies --allow-missing-repository"
   },
   "dependencies": {
     "@prompts-manager/core": "workspace:*"
   },
   "devDependencies": {
-    "@types/vscode": "^1.90.0",
-    "@vscode/vsce": "^3.7.0",
-    "esbuild": "^0.27.0"
+    "@prompts-manager/ui": "workspace:*",
+    "@types/vscode": "1.90.0",
+    "@vitejs/plugin-vue": "6.1.0",
+    "@vscode-elements/elements": "2.5.1",
+    "@vscode/codicons": "0.0.45",
+    "@vscode/vsce": "3.7.0",
+    "esbuild": "0.27.0",
+    "vite": "8.4.0",
+    "vue": "3.5.46",
+    "vue-tsc": "3.3.14"
   }
 }
