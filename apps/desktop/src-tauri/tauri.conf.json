@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "prompts-manager",
+  "productName": "Prompts Manager",
   "version": "0.1.0",
   "identifier": "com.simao.prompts-manager",
   "build": {
@@ -12,9 +12,9 @@
   "app": {
     "windows": [
       {
-        "title": "prompts-manager",
-        "width": 800,
-        "height": 600
+        "title": "Prompts Manager",
+        "width": 1200,
+        "height": 800
       }
     ],
     "security": {
