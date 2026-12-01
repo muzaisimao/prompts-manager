@@ -80,7 +80,7 @@ export function useWorkspace() {
   }
 
   async function scanFolder(root: string): Promise<WorkspaceFolder> {
-    let files: PromptFileEntry[] = []
+    let files: PromptFileEntry[]
     try {
       files = await invoke<PromptFileEntry[]>('scan_workspace', { root })
     } catch {

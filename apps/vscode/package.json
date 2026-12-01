@@ -8,7 +8,7 @@
   "icon": "icon.png",
   "private": true,
   "engines": {
-    "vscode": "1.90.0"
+    "vscode": "^1.90.0"
   },
   "categories": [
     "Notebooks",
@@ -81,7 +81,7 @@
         },
         {
           "command": "promptsManager.openAsNotebook",
-          "when": "resourceFilename =~ /prompts?\\.md$/i && activeCustomEditorId != promptsManager.notebook",
+          "when": "resourceFilename =~ /^prompts?\\.md$/i && activeCustomEditorId != promptsManager.notebook",
           "group": "navigation"
         }
       ],
@@ -131,8 +131,8 @@
     "@vitejs/plugin-vue": "6.1.0",
     "@vscode-elements/elements": "2.5.1",
     "@vscode/codicons": "0.0.45",
-    "@vscode/vsce": "3.7.0",
-    "esbuild": "0.27.0",
+    "@vscode/vsce": "4.1.1",
+    "esbuild": "0.28.2",
     "vite": "8.4.0",
     "vue": "3.5.46",
     "vue-tsc": "3.3.14"

@@ -93,8 +93,8 @@ describe('parse & serialize round-trip', () => {
     })
   }
 
-  it('无损往返: prompt/PROMPT_EXAMPLE.md', () => {
-    const raw = readFileSync(resolve(repoRoot, 'prompt/PROMPT_EXAMPLE.md'), 'utf8')
+  it('无损往返: prompt/PROMPTS.md', () => {
+    const raw = readFileSync(resolve(repoRoot, 'prompt/PROMPTS.md'), 'utf8')
     const parsed = parse(raw)
     expect(parsed.blocks.length).toBeGreaterThan(10)
     expect(serialize(parsed)).toBe(raw)

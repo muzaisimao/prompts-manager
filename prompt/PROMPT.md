@@ -18,3 +18,9 @@ markdown的内容格式可以参考Slidev(https://github.com/slidevjs/slidev)这
 created/updated：创建/修改时间（自动写入，但会让文件变得吵）
 pinned：置顶/收藏（常用提示词模板）
 （Recommended） 类 Jupyter：默认显示渲染后的 markdown，双击/回车进入编辑（CodeMirror6编辑器，有markdown 高亮），Esc 退出
+
+---
+
+1. Error: 无法安装扩展“simao.prompts-manager”，因为它与 VS Code“1.148.0”不兼容。
+2. 我把依赖更新到最新的了, 检查下有没有兼容问题
+3. "/assets/icon.png" 这是最初的应用图标，你看着在上面改改（极简线条风格，要表达提示词「Prompt」分块，然后发送给AI）的意思，改好后应用起来，扩展和客户端都用这个
