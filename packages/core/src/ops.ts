@@ -1,17 +1,37 @@
-import { isEmptyFrontmatter, patchFrontmatter } from './frontmatter'
+import { isEmptyFrontmatter, patchFrontmatter, readMeta } from './frontmatter'
 import { buildBlock, nextId } from './parse'
 import type { Block, BlockMetaPatch, PromptFile } from './types'
 
-/** 用新的正文与 frontmatter 重建块原始文本 */
+/** 用新的正文与 frontmatter 重建块原始文本（保留实时编辑中的末尾换行与空格） */
 function rebuild(file: PromptFile, block: Block, content: string, fmRaw: string | null): Block {
   const eol = file.eol
-  const body = block.prefix + content.replace(/\r?\n/g, eol) + block.suffix
+  const normalized = content.replace(/\r\n/g, '\n')
+  const body = block.prefix + normalized.replace(/\n/g, eol) + block.suffix
   if (fmRaw === null || isEmptyFrontmatter(fmRaw)) {
-    return buildBlock(block.sep, null, body, block.id)
+    return {
+      id: block.id,
+      sep: block.sep,
+      raw: body,
+      frontmatter: null,
+      meta: readMeta(null),
+      prefix: block.prefix,
+      content: normalized,
+      suffix: block.suffix,
+    }
   }
   const sep = block.sep === '' ? `---${eol}` : block.sep.endsWith('\n') ? block.sep : block.sep + eol
   const close = block.frontmatter?.close.endsWith('\n') ? block.frontmatter.close : `---${eol}`
-  return buildBlock(sep, { raw: fmRaw, close }, body, block.id)
+  const frontmatter = { raw: fmRaw, close }
+  return {
+    id: block.id,
+    sep,
+    raw: frontmatter.raw + frontmatter.close + body,
+    frontmatter,
+    meta: readMeta(frontmatter.raw),
+    prefix: block.prefix,
+    content: normalized,
+    suffix: block.suffix,
+  }
 }
 
 /** 替换指定块 */

@@ -17,19 +17,29 @@ import type { Host } from '../host'
 import { defaultSettings } from '../settings'
 import type { Settings } from '../settings'
 import FilterBar from './FilterBar.vue'
+import FindWidget from './FindWidget.vue'
 import InsertButton from './InsertButton.vue'
 import PromptCell from './PromptCell.vue'
 import ToastBar from './ToastBar.vue'
 import { nextStatus } from './status'
 
 /** Notebook 主视图：管理单个提示词文件的全部块与交互 */
-const props = defineProps<{
-  file: PromptFile
-  host: Host
-  extraGroups?: string[]
-  extraTags?: string[]
-  highlightBlockId?: string
-}>()
+const props = withDefaults(
+  defineProps<{
+    file: PromptFile
+    host: Host
+    extraGroups?: string[]
+    extraTags?: string[]
+    highlightBlockId?: string
+    showSearch?: boolean
+  }>(),
+  {
+    extraGroups: () => [],
+    extraTags: () => [],
+    highlightBlockId: undefined,
+    showSearch: true,
+  },
+)
 
 const emit = defineEmits<{
   'update:file': [file: PromptFile]
@@ -63,8 +73,89 @@ const draggingId = ref<string | null>(null)
 const dragOverId = ref<string | null>(null)
 const dragPosition = ref<'before' | 'after'>('before')
 
-const filterBarRef = ref<InstanceType<typeof FilterBar> | null>(null)
+const findWidgetRef = ref<InstanceType<typeof FindWidget> | null>(null)
 const cellRefs = new Map<string, InstanceType<typeof PromptCell>>()
+
+const findOpen = ref(false)
+const findQuery = ref('')
+const findMatchCase = ref(false)
+const findIndex = ref(0)
+
+interface FindMatch {
+  blockId: string
+  start: number
+  end: number
+}
+
+/** 计算当前可见块中的所有正文匹配位置 */
+const findMatches = computed<FindMatch[]>(() => {
+  const q = findQuery.value
+  if (!q) return []
+  const needle = findMatchCase.value ? q : q.toLowerCase()
+  const matches: FindMatch[] = []
+  for (const block of visibleBlocks.value) {
+    const hay = findMatchCase.value ? block.content : block.content.toLowerCase()
+    let from = 0
+    while (from <= hay.length) {
+      const idx = hay.indexOf(needle, from)
+      if (idx < 0) break
+      matches.push({ blockId: block.id, start: idx, end: idx + needle.length })
+      from = idx + Math.max(1, needle.length)
+    }
+  }
+  return matches
+})
+
+function jumpToMatch(index: number, focusText = false): void {
+  const list = findMatches.value
+  if (list.length === 0) return
+  const safeIdx = ((index % list.length) + list.length) % list.length
+  findIndex.value = safeIdx
+  const hit = list[safeIdx]
+  selectedId.value = hit.blockId
+  if (collapsedIds.value.has(hit.blockId)) {
+    const next = new Set(collapsedIds.value)
+    next.delete(hit.blockId)
+    collapsedIds.value = next
+  }
+  nextTick(() => {
+    document.querySelector(`[data-block-id="${hit.blockId}"]`)?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'center',
+    })
+    if (focusText) {
+      cellRefs.get(hit.blockId)?.selectRange(hit.start, hit.end)
+    }
+  })
+}
+
+function stepFind(delta: number): void {
+  if (findMatches.value.length === 0) return
+  jumpToMatch(findIndex.value + delta, false)
+  const hit = findMatches.value[findIndex.value]
+  if (hit) {
+    flashId.value = hit.blockId
+    if (flashTimer) clearTimeout(flashTimer)
+    flashTimer = setTimeout(() => {
+      flashId.value = null
+    }, 900)
+  }
+}
+
+function closeFind(): void {
+  const hit = findMatches.value[findIndex.value]
+  findOpen.value = false
+  if (hit) {
+    cellRefs.get(hit.blockId)?.selectRange(hit.start, hit.end)
+  }
+}
+
+watch([findQuery, findMatchCase], () => {
+  findIndex.value = 0
+  if (findMatches.value.length > 0) {
+    jumpToMatch(0, false)
+  }
+})
 
 function setCellRef(id: string, el: unknown): void {
   if (el) {
@@ -251,7 +342,8 @@ function isEditableElement(target: EventTarget | null): boolean {
 function onKeydown(event: KeyboardEvent): void {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'f') {
     event.preventDefault()
-    filterBarRef.value?.focusSearch()
+    findOpen.value = true
+    findWidgetRef.value?.focusInput()
     return
   }
 
@@ -374,12 +466,12 @@ onBeforeUnmount(() => {
 <template>
   <div class="pm-notebook">
     <FilterBar
-      ref="filterBarRef"
       v-model="filter"
       :all-groups="allGroups"
       :all-tags="allTags"
       :total-count="file.blocks.length"
       :visible-count="visibleBlocks.length"
+      :show-search="showSearch"
     />
 
     <main class="pm-notebook-body">
@@ -451,6 +543,18 @@ onBeforeUnmount(() => {
         <InsertButton always-visible @insert="handleInsertAt(file.blocks.length)" />
       </template>
     </main>
+
+    <FindWidget
+      ref="findWidgetRef"
+      v-model:query="findQuery"
+      v-model:match-case="findMatchCase"
+      :open="findOpen"
+      :current-index="findIndex"
+      :total-matches="findMatches.length"
+      @next="stepFind(1)"
+      @prev="stepFind(-1)"
+      @close="closeFind"
+    />
 
     <ToastBar
       :message="toastMessage"

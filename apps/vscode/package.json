@@ -29,12 +29,22 @@
         "displayName": "Prompts Manager",
         "priority": "default",
         "selector": [
-          {
-            "filenamePattern": "**/[Pp][Rr][Oo][Mm][Pp][Tt].[Mm][Dd]"
-          },
-          {
-            "filenamePattern": "**/[Pp][Rr][Oo][Mm][Pp][Tt][Ss].[Mm][Dd]"
-          }
+          { "filenamePattern": "PROMPT.md" },
+          { "filenamePattern": "PROMPTS.md" },
+          { "filenamePattern": "prompt.md" },
+          { "filenamePattern": "prompts.md" },
+          { "filenamePattern": "Prompt.md" },
+          { "filenamePattern": "Prompts.md" },
+          { "filenamePattern": "PROMPT.MD" },
+          { "filenamePattern": "PROMPTS.MD" },
+          { "filenamePattern": "**/PROMPT.md" },
+          { "filenamePattern": "**/PROMPTS.md" },
+          { "filenamePattern": "**/prompt.md" },
+          { "filenamePattern": "**/prompts.md" },
+          { "filenamePattern": "**/Prompt.md" },
+          { "filenamePattern": "**/Prompts.md" },
+          { "filenamePattern": "**/PROMPT.MD" },
+          { "filenamePattern": "**/PROMPTS.MD" }
         ]
       }
     ],
@@ -42,7 +52,7 @@
       "explorer": [
         {
           "id": "promptsManager.files",
-          "name": "Prompts"
+          "name": "Prompts Manager"
         }
       ]
     },

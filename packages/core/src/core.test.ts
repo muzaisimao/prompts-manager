@@ -163,6 +163,14 @@ describe('block operations', () => {
     )
   })
 
+  it('更新正文时保留末尾换行与空格（编辑回车不被吞掉）', () => {
+    const file = parse('第一行\n')
+    const updated = updateContent(file, file.blocks[0].id, '第一行\n')
+    expect(updated.blocks[0].content).toBe('第一行\n')
+    const updated2 = updateContent(updated, updated.blocks[0].id, '第一行\n第二行\n')
+    expect(updated2.blocks[0].content).toBe('第一行\n第二行\n')
+  })
+
   it('更新元数据保留未知字段与字段顺序', () => {
     const input = '---\ntitle: 旧标题\ncustom: keep\nstatus: draft\n---\n\n正文\n'
     const file = parse(input)

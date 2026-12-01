@@ -3,13 +3,17 @@ import { computed, ref } from 'vue'
 import type { FilterOptions, PromptStatus } from '@prompts-manager/core'
 
 /** 编辑区顶部的当前文件过滤条 */
-const props = defineProps<{
-  modelValue: FilterOptions
-  allGroups: string[]
-  allTags: string[]
-  totalCount: number
-  visibleCount: number
-}>()
+const props = withDefaults(
+  defineProps<{
+    modelValue: FilterOptions
+    allGroups: string[]
+    allTags: string[]
+    totalCount: number
+    visibleCount: number
+    showSearch?: boolean
+  }>(),
+  { showSearch: true },
+)
 
 const emit = defineEmits<{
   'update:modelValue': [value: FilterOptions]
@@ -75,7 +79,7 @@ defineExpose({ focusSearch })
 
 <template>
   <div class="pm-filter-bar">
-    <div class="pm-search-wrap">
+    <div v-if="showSearch" class="pm-search-wrap">
       <vscode-icon name="search" :size="14" class="pm-search-icon" />
       <input
         ref="searchRef"

@@ -85,6 +85,17 @@ function focusEditor(): void {
   })
 }
 
+function selectRange(start: number, end: number): void {
+  if (props.collapsed) emit('toggleCollapse')
+  nextTick(() => {
+    const el = textareaRef.value
+    if (!el) return
+    resizeTextarea()
+    el.focus()
+    el.setSelectionRange(start, end)
+  })
+}
+
 watch(
   () => [props.block.content, props.collapsed],
   () => nextTick(resizeTextarea),
@@ -94,7 +105,7 @@ onMounted(() => {
   nextTick(resizeTextarea)
 })
 
-defineExpose({ focusEditor })
+defineExpose({ focusEditor, selectRange })
 </script>
 
 <template>

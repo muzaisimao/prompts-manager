@@ -1,8 +1,14 @@
 import * as vscode from 'vscode'
+import { isPromptFileName } from '@prompts-manager/core'
 import { NOTEBOOK_VIEW_TYPE } from './editorProvider'
 
-const FILE_GLOB = '**/[Pp][Rr][Oo][Mm][Pp][Tt]{,[Ss]}.[Mm][Dd]'
+const MD_GLOB = '**/*.{md,MD,Md,mD}'
 const EXCLUDE_GLOB = '**/{node_modules,.git,target,dist,out,build,.next,.nuxt,.venv,venv}/**'
+
+/** 从 URI 提取文件名 */
+function fileNameOf(uri: vscode.Uri): string {
+  return uri.path.split('/').pop() ?? ''
+}
 
 /** 资源管理器 Prompts 视图中的单条文件项 */
 export class PromptFileItem extends vscode.TreeItem {
@@ -34,7 +40,8 @@ export class PromptTreeProvider implements vscode.TreeDataProvider<PromptFileIte
   }
 
   async getChildren(): Promise<PromptFileItem[]> {
-    const uris = await vscode.workspace.findFiles(FILE_GLOB, EXCLUDE_GLOB)
+    const allMd = await vscode.workspace.findFiles(MD_GLOB, EXCLUDE_GLOB)
+    const uris = allMd.filter((uri) => isPromptFileName(fileNameOf(uri)))
     uris.sort((a, b) =>
       vscode.workspace.asRelativePath(a).localeCompare(vscode.workspace.asRelativePath(b)),
     )

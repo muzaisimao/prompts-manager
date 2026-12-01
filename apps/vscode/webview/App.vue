@@ -38,7 +38,13 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="pm-webview-root">
-    <Notebook v-if="loaded" :file="file" :host="bridge.host" @update:file="handleUpdateFile" />
+    <Notebook
+      v-if="loaded"
+      :file="file"
+      :host="bridge.host"
+      :show-search="false"
+      @update:file="handleUpdateFile"
+    />
   </div>
 </template>
 

@@ -1,4 +1,5 @@
 import * as vscode from 'vscode'
+import { isPromptFileName } from '@prompts-manager/core'
 import { NOTEBOOK_VIEW_TYPE, PromptEditorProvider } from './editorProvider'
 import { PromptFileItem, PromptTreeProvider } from './fileTreeProvider'
 
@@ -48,14 +49,19 @@ export function activate(context: vscode.ExtensionContext): void {
   const editorProvider = new PromptEditorProvider(context.extensionUri)
   const treeProvider = new PromptTreeProvider()
 
-  const watcher = vscode.workspace.createFileSystemWatcher('**/[Pp][Rr][Oo][Mm][Pp][Tt]{,[Ss]}.[Mm][Dd]')
-  watcher.onDidCreate(() => treeProvider.refresh())
-  watcher.onDidDelete(() => treeProvider.refresh())
+  const watcher = vscode.workspace.createFileSystemWatcher('**/*.{md,MD,Md,mD}')
+  const refreshIfPrompt = (uri: vscode.Uri): void => {
+    const name = uri.path.split('/').pop() ?? ''
+    if (isPromptFileName(name)) treeProvider.refresh()
+  }
+  watcher.onDidCreate(refreshIfPrompt)
+  watcher.onDidDelete(refreshIfPrompt)
 
   context.subscriptions.push(
     vscode.window.registerCustomEditorProvider(NOTEBOOK_VIEW_TYPE, editorProvider, {
       webviewOptions: { retainContextWhenHidden: true },
     }),
+    vscode.workspace.onDidChangeWorkspaceFolders(() => treeProvider.refresh()),
     vscode.window.registerTreeDataProvider('promptsManager.files', treeProvider),
     treeProvider,
     watcher,

@@ -5,20 +5,58 @@ import type { Host, Settings } from '@prompts-manager/ui'
 
 const SETTINGS_KEY = 'pm.settings'
 
+export type ThemeMode = 'system' | 'light' | 'dark'
+export type EditorFontFamily = 'mono' | 'system'
+
+/** 桌面端扩展设置 */
+export interface DesktopSettings extends Settings {
+  theme: ThemeMode
+  editorFontSize: number
+  editorFontFamily: EditorFontFamily
+  autoSave: boolean
+  autoSaveDelay: number
+}
+
+export const defaultDesktopSettings: DesktopSettings = {
+  ...defaultSettings,
+  theme: 'system',
+  editorFontSize: 13,
+  editorFontFamily: 'mono',
+  autoSave: true,
+  autoSaveDelay: 800,
+}
+
 /** 读取本地持久化设置 */
-export function loadSettings(): Settings {
+export function loadSettings(): DesktopSettings {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY)
-    if (!raw) return { ...defaultSettings }
-    return { ...defaultSettings, ...(JSON.parse(raw) as Partial<Settings>) }
+    if (!raw) return { ...defaultDesktopSettings }
+    return { ...defaultDesktopSettings, ...(JSON.parse(raw) as Partial<DesktopSettings>) }
   } catch {
-    return { ...defaultSettings }
+    return { ...defaultDesktopSettings }
   }
 }
 
 /** 保存本地设置 */
-export function saveSettings(next: Settings): void {
+export function saveSettings(next: DesktopSettings): void {
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(next))
+}
+
+/** 将主题与编辑器字体应用到根节点 */
+export function applyAppearance(settings: DesktopSettings): void {
+  const root = document.documentElement
+  if (settings.theme === 'system') {
+    root.removeAttribute('data-theme')
+  } else {
+    root.setAttribute('data-theme', settings.theme)
+  }
+  root.style.setProperty('--vscode-editor-font-size', `${settings.editorFontSize}px`)
+  root.style.setProperty(
+    '--vscode-editor-font-family',
+    settings.editorFontFamily === 'mono'
+      ? "'JetBrains Mono', 'Fira Code', Menlo, Monaco, Consolas, monospace"
+      : 'var(--vscode-font-family)',
+  )
 }
 
 /** 桌面端 Host 实现，封装 Tauri 命令与剪贴板 */
@@ -57,7 +95,8 @@ export function createDesktopHost(): Host {
       await navigator.clipboard.writeText(text)
     },
     async getSettings(): Promise<Settings> {
-      return loadSettings()
+      const s = loadSettings()
+      return { autoMarkSent: s.autoMarkSent }
     },
     async confirm(message: string, options: string[]): Promise<string | undefined> {
       return window.confirm(message) ? options[0] : options[1]

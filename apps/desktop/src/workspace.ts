@@ -4,8 +4,8 @@ import { listen } from '@tauri-apps/api/event'
 import { open } from '@tauri-apps/plugin-dialog'
 import type { PromptFile, SearchHit } from '@prompts-manager/core'
 import { collectGroups, collectTags, parse, searchFiles, serialize } from '@prompts-manager/core'
-import type { Settings } from '@prompts-manager/ui'
-import { loadSettings, saveSettings } from './desktopHost'
+import type { DesktopSettings } from './desktopHost'
+import { applyAppearance, loadSettings, saveSettings } from './desktopHost'
 
 const WORKSPACES_KEY = 'pm.workspaces'
 const LAST_FILE_KEY = 'pm.lastFile'
@@ -38,7 +38,8 @@ export function useWorkspace() {
   const saveState = ref<SaveState>('saved')
   const conflict = ref<{ diskContent: string } | null>(null)
   const highlightBlockId = ref<string | undefined>(undefined)
-  const settings = ref<Settings>(loadSettings())
+  const settings = ref<DesktopSettings>(loadSettings())
+  applyAppearance(settings.value)
   const errorMessage = ref('')
 
   const fileCache = ref<Map<string, PromptFile>>(new Map())
@@ -199,9 +200,11 @@ export function useWorkspace() {
       fileCache.value = nextCache
     }
     if (saveTimer) clearTimeout(saveTimer)
-    saveTimer = setTimeout(() => {
-      void flushSave()
-    }, 800)
+    if (settings.value.autoSave) {
+      saveTimer = setTimeout(() => {
+        void flushSave()
+      }, settings.value.autoSaveDelay)
+    }
   }
 
   function resolveUseDisk(): void {
@@ -227,9 +230,10 @@ export function useWorkspace() {
     return searchFiles(entries, query)
   }
 
-  function updateSettings(next: Settings): void {
+  function updateSettings(next: DesktopSettings): void {
     settings.value = next
     saveSettings(next)
+    applyAppearance(next)
   }
 
   async function handleFsChanged(paths: string[]): Promise<void> {
