@@ -53,6 +53,9 @@ importers:
       '@vscode-elements/elements':
         specifier: ^2.5.1
         version: 2.5.1(@vscode/codicons@0.0.45)
+      '@vscode/codicons':
+        specifier: ^0.0.45
+        version: 0.0.45
       vue:
         specifier: 3.5.46
         version: 3.5.46(typescript@6.0.3)

@@ -1,0 +1,39 @@
+/* 基础重置与共享状态色变量 */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:root {
+  --pm-status-draft-bg: rgba(0, 120, 212, 0.14);
+  --pm-status-draft-fg: var(--vscode-focusBorder, #0078d4);
+  --pm-status-sent-bg: rgba(46, 160, 67, 0.16);
+  --pm-status-sent-fg: #2ea043;
+  --pm-status-archived-bg: rgba(128, 128, 128, 0.16);
+  --pm-status-archived-fg: var(--vscode-descriptionForeground, #8c8c8c);
+  --pm-danger-fg: #e5534b;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--vscode-font-family, system-ui, sans-serif);
+  font-size: var(--vscode-font-size, 13px);
+  color: var(--vscode-foreground);
+  background: var(--vscode-editor-background);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--vscode-scrollbarSlider-background, rgba(121, 121, 121, 0.3));
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--vscode-scrollbarSlider-hoverBackground, rgba(100, 100, 100, 0.55));
+}

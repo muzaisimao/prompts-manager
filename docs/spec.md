@@ -210,12 +210,12 @@ interface Host {
 - [x] 单测：往返一致性（含 `prompt/PROMPT_EXAMPLE.md`）、CRLF、代码块内 `---`、空块、无尾换行、非法 YAML
 
 ### M2 Notebook 组件（packages/ui）
-- [ ] 主题：Dark Modern / Light Modern 变量，跟随系统
-- [ ] `Notebook`、`PromptCell`、`CellToolbar`、`InsertButton`、`FilterBar`、`MetaEditor`
-- [ ] 命令态 / 编辑态与快捷键（F-05）
-- [ ] 拖拽排序、折叠、字数统计
-- [ ] 删除撤销、复制自动标记 sent
-- [ ] 标签 / 分组自动补全
+- [x] 主题：Dark Modern / Light Modern 变量，跟随系统
+- [x] `Notebook`、`PromptCell`、`CellToolbar`、`InsertButton`、`FilterBar`、`MetaEditor`
+- [x] 命令态 / 编辑态与快捷键（F-05）
+- [x] 拖拽排序、折叠、字数统计
+- [x] 删除撤销、复制自动标记 sent
+- [x] 标签 / 分组自动补全
 
 ### M3 桌面端（apps/desktop）
 - [ ] Rust：目录扫描（忽略列表）、读写文件、文件监听（notify）事件推送

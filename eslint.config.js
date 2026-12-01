@@ -22,6 +22,9 @@ export default tseslint.config(
     languageOptions: {
       parserOptions: { parser: tseslint.parser },
     },
+    rules: {
+      'no-undef': 'off',
+    },
   },
   {
     rules: {
