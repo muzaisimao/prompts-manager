@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
@@ -93,15 +93,17 @@ describe('parse & serialize round-trip', () => {
     })
   }
 
-  it('无损往返: prompt/PROMPTS.md', () => {
-    const raw = readFileSync(resolve(repoRoot, 'prompt/PROMPTS.md'), 'utf8')
+  const promptsSample = resolve(repoRoot, 'prompt/PROMPTS.md')
+  it.runIf(existsSync(promptsSample))('无损往返: prompt/PROMPTS.md', () => {
+    const raw = readFileSync(promptsSample, 'utf8')
     const parsed = parse(raw)
     expect(parsed.blocks.length).toBeGreaterThan(10)
     expect(serialize(parsed)).toBe(raw)
   })
 
-  it('无损往返: prompt/PROMPT.md', () => {
-    const raw = readFileSync(resolve(repoRoot, 'prompt/PROMPT.md'), 'utf8')
+  const promptSample = resolve(repoRoot, 'prompt/PROMPT.md')
+  it.runIf(existsSync(promptSample))('无损往返: prompt/PROMPT.md', () => {
+    const raw = readFileSync(promptSample, 'utf8')
     expect(serialize(parse(raw))).toBe(raw)
   })
 })

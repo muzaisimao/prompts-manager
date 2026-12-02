@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import pkg from '../../package.json'
 import type { DesktopSettings, EditorFontFamily, ThemeMode } from '../desktopHost'
 
 /** 类 VSCode 分类设置弹窗 */
@@ -243,7 +244,7 @@ function onAutoSaveDelayChange(event: Event): void {
 
             <div class="pm-setting-group pm-about-box">
               <div class="pm-setting-label">Prompts Manager</div>
-              <div class="pm-setting-desc">版本 v0.1.0 ・ MIT License</div>
+              <div class="pm-setting-desc">版本 v{{ pkg.version }} ・ MIT License</div>
             </div>
           </template>
         </div>

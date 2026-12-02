@@ -191,7 +191,7 @@ interface Host {
 | VSCode | `ubuntu-latest` | `*.vsix`，并发布到 Marketplace（`VSCE_PAT`），可选 Open VSX（`OVSX_PAT`） |
 
 - 暂不签名；macOS 用户需执行 `xattr -cr "/Applications/Prompts Manager.app"`
-- 命名：产品名 `Prompts Manager`，扩展 ID `prompts-manager`，publisher 暂定 `simao`（发布前替换为实际 Marketplace publisher ID）
+- 命名：产品名 `Prompts Manager`，扩展 ID `prompts-manager`，publisher `muzaisimao`
 
 ## 8. 任务
 
@@ -233,9 +233,9 @@ interface Host {
 - [x] 扩展图标、README、CHANGELOG、`.vscodeignore`
 
 ### M5 发布
-- [ ] `scripts/sync-version`
-- [ ] `.github/workflows/release.yml`：Windows exe、macOS ARM dmg、vsix + Marketplace / Open VSX
-- [ ] README 下载安装说明
+- [x] `scripts/sync-version`
+- [x] `.github/workflows/release.yml`：Windows exe、macOS ARM dmg、vsix + Marketplace / Open VSX
+- [x] README 下载安装说明
 
 ### M6 后续计划（v0.1 不做）
 - [ ] 桌面端自动更新（Tauri updater）
@@ -249,3 +249,4 @@ interface Host {
 | 日期 | 版本 | 说明 |
 |---|---|---|
 | 2026-12-01 | v0.1 | 初版需求与任务拆分 |
+| 2026-12-02 | v0.1 | 完成 M0–M5；publisher 更新为 `muzaisimao`；VSCode 端通过 `workbench.editorAssociations` 自动默认关联；桌面端补充主题与编辑器设置 |

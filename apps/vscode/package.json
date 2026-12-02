@@ -3,8 +3,16 @@
   "displayName": "Prompts Manager",
   "description": "以 Notebook 的方式管理 PROMPT.md 中的 AI 提示词",
   "version": "0.1.0",
-  "publisher": "simao",
+  "publisher": "muzaisimao",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/muzaisimao/prompts-manager.git"
+  },
+  "homepage": "https://github.com/muzaisimao/prompts-manager#readme",
+  "bugs": {
+    "url": "https://github.com/muzaisimao/prompts-manager/issues"
+  },
   "icon": "icon.png",
   "private": true,
   "engines": {
@@ -137,7 +145,7 @@
     "dev": "node build.mjs --watch",
     "build": "node build.mjs",
     "typecheck": "tsc --noEmit && vue-tsc --noEmit -p tsconfig.webview.json",
-    "package": "node build.mjs && vsce package --no-dependencies --allow-missing-repository"
+    "package": "node build.mjs && vsce package --no-dependencies"
   },
   "dependencies": {
     "@prompts-manager/core": "workspace:*"

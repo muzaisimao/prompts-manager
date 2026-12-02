@@ -27,3 +27,7 @@ dist-ssr
 out
 *.vsix
 target
+
+# Local prompts & internal docs
+prompt/
+docs/

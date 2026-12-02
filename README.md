@@ -84,16 +84,16 @@ pnpm build
 
 ## 发布
 
-1. 更新版本：`pnpm sync-version x.y.z`
-2. 推送 tag：`git tag vx.y.z && git push origin vx.y.z`
-3. GitHub Actions 自动构建并上传到 Release，同时发布 VSCode 扩展
+1. 更新三端版本：`pnpm sync-version x.y.z`
+2. 提交改动并推送 tag：`git tag vx.y.z && git push origin vx.y.z`
+3. GitHub Actions（`.github/workflows/release.yml`）自动构建并上传 Windows `*-setup.exe`、macOS ARM `*_aarch64.dmg`、VSCode `*.vsix` 到同一个 GitHub Release，并在配置对应 Secret 时自动发布到扩展市场
 
-需要在仓库 Secrets 中配置：
+在 GitHub 仓库 `Settings -> Secrets and variables -> Actions` 中配置（未配置时自动跳过对应市场发布，不影响 GitHub Release 上传）：
 
 | Secret | 用途 |
 |---|---|
-| `VSCE_PAT` | 发布到 VSCode Marketplace |
-| `OVSX_PAT` | 发布到 Open VSX（可选） |
+| `VSCE_PAT` | 发布到 VS Code Marketplace（Azure DevOps PAT，需勾选 `Marketplace -> Manage`） |
+| `OVSX_PAT` | 发布到 Open VSX（可选，供 Cursor / Windsurf / VSCodium 使用） |
 
 ## License
 
