@@ -4,7 +4,7 @@ use std::sync::Mutex;
 
 use notify::{Config, Event, RecommendedWatcher, RecursiveMode, Watcher};
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use walkdir::{DirEntry, WalkDir};
 
 const IGNORED_DIRS: &[&str] = &[
@@ -175,6 +175,16 @@ pub fn run() {
     tauri::Builder::default()
         .manage(WatcherState {
             watcher: Mutex::new(None),
+        })
+        .setup(|app| {
+            if let Some(window) = app.get_webview_window("main") {
+                if let Ok(icon) =
+                    tauri::image::Image::from_bytes(include_bytes!("../icons/128x128@2x.png"))
+                {
+                    let _ = window.set_icon(icon);
+                }
+            }
+            Ok(())
         })
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())

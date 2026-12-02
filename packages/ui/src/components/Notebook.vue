@@ -20,7 +20,6 @@ import FilterBar from './FilterBar.vue'
 import InsertButton from './InsertButton.vue'
 import PromptCell from './PromptCell.vue'
 import ToastBar from './ToastBar.vue'
-import { nextStatus } from './status'
 
 /** Notebook 主视图：管理单个提示词文件的全部块与交互 */
 const props = withDefaults(
@@ -45,7 +44,7 @@ const emit = defineEmits<{
 const filter = ref<FilterOptions>({
   query: '',
   status: 'all',
-  showArchived: false,
+  showArchived: true,
   group: '',
   tags: [],
 })
@@ -196,10 +195,6 @@ function handleUpdateContent(id: string, content: string): void {
 
 function handleUpdateMeta(id: string, patch: BlockMetaPatch): void {
   emitFile(updateMeta(props.file, id, patch))
-}
-
-function handleCycleStatus(block: Block): void {
-  emitFile(updateMeta(props.file, block.id, { status: nextStatus(block.meta.status) }))
 }
 
 async function handleCopy(block: Block): Promise<void> {
@@ -496,7 +491,6 @@ onBeforeUnmount(() => {
             @update-content="handleUpdateContent(block.id, $event)"
             @update-meta="handleUpdateMeta(block.id, $event)"
             @copy="handleCopy(block)"
-            @cycle-status="handleCycleStatus(block)"
             @toggle-collapse="toggleCollapse(block.id)"
             @toggle-meta="toggleMeta(block.id)"
             @move-up="handleMove(block.id, -1)"

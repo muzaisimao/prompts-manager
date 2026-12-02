@@ -1,10 +1,6 @@
 <script setup lang="ts">
-import type { PromptStatus } from '@prompts-manager/core'
-import { STATUS_ICON, STATUS_LABEL, nextStatus } from './status'
-
 /** 单个提示词块的悬浮操作工具条 */
 defineProps<{
-  status: PromptStatus
   copied?: boolean
   canMoveUp: boolean
   canMoveDown: boolean
@@ -13,7 +9,6 @@ defineProps<{
 
 defineEmits<{
   copy: []
-  cycleStatus: []
   toggleMeta: []
   moveUp: []
   moveDown: []
@@ -36,15 +31,6 @@ defineEmits<{
     </button>
 
     <span class="pm-tool-sep" />
-
-    <button
-      type="button"
-      class="pm-tool-btn"
-      :title="`切换状态（下一状态：${STATUS_LABEL[nextStatus(status)]}）`"
-      @click="$emit('cycleStatus')"
-    >
-      <vscode-icon :name="STATUS_ICON[status]" :size="14" />
-    </button>
 
     <button
       type="button"

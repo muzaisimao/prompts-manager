@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import type { Block, BlockMetaPatch } from '@prompts-manager/core'
-import { blockStats, blockSummary } from '@prompts-manager/core'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import type { Block, BlockMetaPatch, PromptStatus } from '@prompts-manager/core'
+import { PROMPT_STATUSES, blockStats, blockSummary } from '@prompts-manager/core'
 import CellToolbar from './CellToolbar.vue'
 import MetaEditor from './MetaEditor.vue'
-import { STATUS_LABEL } from './status'
+import { STATUS_ICON, STATUS_LABEL } from './status'
 
 /** 单个 Jupyter 风格提示词块 */
 const props = defineProps<{
@@ -32,7 +32,6 @@ const emit = defineEmits<{
   updateContent: [content: string]
   updateMeta: [patch: BlockMetaPatch]
   copy: []
-  cycleStatus: []
   toggleCollapse: []
   toggleMeta: []
   moveUp: []
@@ -47,6 +46,9 @@ const emit = defineEmits<{
 }>()
 
 const textareaRef = ref<HTMLTextAreaElement | null>(null)
+const statusMenuOpen = ref(false)
+let resizeObserver: ResizeObserver | null = null
+let rafId: number | null = null
 
 const summary = computed(() => blockSummary(props.block))
 const hasExplicitTitle = computed(() => Boolean(props.block.meta.title))
@@ -55,8 +57,17 @@ const stats = computed(() => blockStats(props.block))
 function resizeTextarea(): void {
   const el = textareaRef.value
   if (!el) return
-  el.style.height = 'auto'
-  el.style.height = `${Math.max(el.scrollHeight, 56)}px`
+  el.style.height = '0px'
+  const nextHeight = Math.max(el.scrollHeight, 44)
+  el.style.height = `${nextHeight}px`
+}
+
+function scheduleResize(): void {
+  if (rafId !== null) cancelAnimationFrame(rafId)
+  rafId = requestAnimationFrame(() => {
+    rafId = null
+    resizeTextarea()
+  })
 }
 
 function onTextareaInput(event: Event): void {
@@ -78,11 +89,22 @@ function onTextareaKeydown(event: KeyboardEvent): void {
   }
 }
 
+function selectStatus(status: PromptStatus): void {
+  statusMenuOpen.value = false
+  if (status !== props.block.meta.status) {
+    emit('updateMeta', { status })
+  }
+}
+
+function onWindowClick(): void {
+  if (statusMenuOpen.value) statusMenuOpen.value = false
+}
+
 function focusEditor(): void {
   if (props.collapsed) emit('toggleCollapse')
   nextTick(() => {
     textareaRef.value?.focus()
-    resizeTextarea()
+    scheduleResize()
   })
 }
 
@@ -97,13 +119,47 @@ function selectRange(start: number, end: number): void {
   })
 }
 
+function attachObserver(): void {
+  resizeObserver?.disconnect()
+  const el = textareaRef.value
+  if (!el || typeof ResizeObserver === 'undefined') return
+  resizeObserver = new ResizeObserver(() => {
+    resizeTextarea()
+  })
+  resizeObserver.observe(el)
+}
+
 watch(
-  () => [props.block.content, props.collapsed],
-  () => nextTick(resizeTextarea),
+  () => props.block.content,
+  () => nextTick(scheduleResize),
+)
+
+watch(
+  () => props.collapsed,
+  (isCollapsed) => {
+    if (!isCollapsed) {
+      nextTick(() => {
+        attachObserver()
+        scheduleResize()
+      })
+    } else {
+      resizeObserver?.disconnect()
+    }
+  },
 )
 
 onMounted(() => {
-  nextTick(resizeTextarea)
+  window.addEventListener('click', onWindowClick)
+  nextTick(() => {
+    attachObserver()
+    scheduleResize()
+  })
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('click', onWindowClick)
+  resizeObserver?.disconnect()
+  if (rafId !== null) cancelAnimationFrame(rafId)
 })
 
 defineExpose({ focusEditor, selectRange })
@@ -152,15 +208,38 @@ defineExpose({ focusEditor, selectRange })
 
         <span class="pm-cell-index">[{{ index + 1 }}]</span>
 
-        <button
-          type="button"
-          class="pm-status-pill"
-          :class="`status-${block.meta.status}`"
-          title="点击切换状态"
-          @click.stop="$emit('cycleStatus')"
-        >
-          {{ STATUS_LABEL[block.meta.status] }}
-        </button>
+        <div class="pm-status-dropdown" @click.stop>
+          <button
+            type="button"
+            class="pm-status-pill"
+            :class="`status-${block.meta.status}`"
+            title="选择状态"
+            @click="statusMenuOpen = !statusMenuOpen"
+          >
+            <span>{{ STATUS_LABEL[block.meta.status] }}</span>
+            <vscode-icon name="chevron-down" :size="11" />
+          </button>
+
+          <div v-if="statusMenuOpen" class="pm-status-menu" role="listbox">
+            <button
+              v-for="st in PROMPT_STATUSES"
+              :key="st"
+              type="button"
+              class="pm-status-option"
+              :class="{ 'is-active': block.meta.status === st }"
+              @click="selectStatus(st)"
+            >
+              <vscode-icon :name="STATUS_ICON[st]" :size="13" />
+              <span>{{ STATUS_LABEL[st] }}</span>
+              <vscode-icon
+                v-if="block.meta.status === st"
+                name="check"
+                :size="12"
+                class="pm-status-check"
+              />
+            </button>
+          </div>
+        </div>
 
         <button
           type="button"
@@ -195,13 +274,11 @@ defineExpose({ focusEditor, selectRange })
 
       <div class="pm-toolbar-float">
         <CellToolbar
-          :status="block.meta.status"
           :copied="copied"
           :can-move-up="canMoveUp"
           :can-move-down="canMoveDown"
           :editing-meta="editingMeta"
           @copy="$emit('copy')"
-          @cycle-status="$emit('cycleStatus')"
           @toggle-meta="$emit('toggleMeta')"
           @move-up="$emit('moveUp')"
           @move-down="$emit('moveDown')"
@@ -228,7 +305,7 @@ defineExpose({ focusEditor, selectRange })
         <textarea
           ref="textareaRef"
           class="pm-editor"
-          rows="2"
+          rows="1"
           placeholder="在此编写提示词..."
           :value="block.content"
           @input="onTextareaInput"
@@ -264,7 +341,11 @@ defineExpose({ focusEditor, selectRange })
 
 .pm-cell.is-search-match {
   border-color: rgba(210, 153, 34, 0.7);
-  background: color-mix(in srgb, rgba(210, 153, 34, 0.14) 40%, var(--vscode-notebook-cellEditorBackground, var(--vscode-editor-background)));
+  background: color-mix(
+    in srgb,
+    rgba(210, 153, 34, 0.14) 40%,
+    var(--vscode-notebook-cellEditorBackground, var(--vscode-editor-background))
+  );
 }
 
 .pm-cell.is-highlighted {
@@ -348,16 +429,27 @@ defineExpose({ focusEditor, selectRange })
   font-size: 11px;
 }
 
-.pm-status-pill {
+.pm-status-dropdown {
+  position: relative;
   flex-shrink: 0;
-  padding: 1px 7px;
-  border: none;
+}
+
+.pm-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px 1px 7px;
+  border: 1px solid transparent;
   border-radius: 10px;
   font-family: inherit;
   font-size: 11px;
   font-weight: 500;
   line-height: 1.5;
   cursor: pointer;
+}
+
+.pm-status-pill:hover {
+  border-color: var(--vscode-focusBorder);
 }
 
 .pm-status-pill.status-draft {
@@ -373,6 +465,49 @@ defineExpose({ focusEditor, selectRange })
 .pm-status-pill.status-archived {
   background: var(--pm-status-archived-bg);
   color: var(--pm-status-archived-fg);
+}
+
+.pm-status-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 50;
+  min-width: 108px;
+  padding: 3px;
+  border: 1px solid var(--vscode-dropdown-border, var(--vscode-widget-border));
+  border-radius: 4px;
+  background: var(--vscode-dropdown-background, var(--vscode-editorWidget-background));
+  color: var(--vscode-dropdown-foreground, var(--vscode-foreground));
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
+}
+
+.pm-status-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pm-status-option:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.pm-status-option.is-active {
+  background: var(--vscode-list-activeSelectionBackground);
+  color: var(--vscode-list-activeSelectionForeground);
+}
+
+.pm-status-check {
+  margin-left: auto;
 }
 
 .pm-cell-title {
@@ -453,7 +588,7 @@ defineExpose({ focusEditor, selectRange })
 .pm-editor {
   display: block;
   width: 100%;
-  min-height: 56px;
+  min-height: 44px;
   padding: 0;
   border: none;
   background: transparent;

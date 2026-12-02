@@ -72,6 +72,9 @@ export function activate(context: vscode.ExtensionContext): void {
     redirectingUris.add(key)
     try {
       await vscode.commands.executeCommand('vscode.openWith', uri, NOTEBOOK_VIEW_TYPE)
+      if (!activeTab.isDirty) {
+        await vscode.window.tabGroups.close(activeTab)
+      }
     } finally {
       redirectingUris.delete(key)
     }

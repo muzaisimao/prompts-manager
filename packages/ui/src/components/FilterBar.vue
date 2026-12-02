@@ -33,7 +33,7 @@ const hasActiveFilter = computed(() => {
       (f.status && f.status !== 'all') ||
       f.group ||
       (f.tags && f.tags.length > 0) ||
-      f.showArchived,
+      f.showArchived === false,
   )
 })
 
@@ -79,7 +79,7 @@ function resetFilters(): void {
   emit('update:modelValue', {
     query: '',
     status: 'all',
-    showArchived: false,
+    showArchived: true,
     group: '',
     tags: [],
   })
