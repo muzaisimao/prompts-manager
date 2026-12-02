@@ -49,36 +49,39 @@ async function createPromptFile(tree: PromptTreeProvider): Promise<void> {
   await vscode.commands.executeCommand('vscode.openWith', target, NOTEBOOK_VIEW_TYPE)
 }
 
+const DEFAULT_ASSOC_PATTERN = '**/{PROMPT,PROMPTS,prompt,prompts,Prompt,Prompts}.{md,MD}'
+
+/** 按配置同步 workbench.editorAssociations 中的提示词文件默认关联（不改动其他规则） */
+async function syncDefaultEditorAssociation(): Promise<void> {
+  const enabled = vscode.workspace
+    .getConfiguration('promptsManager')
+    .get<boolean>('defaultEditor', true)
+  const workbench = vscode.workspace.getConfiguration('workbench')
+  const existing = workbench.inspect<Record<string, string>>('editorAssociations')?.globalValue ?? {}
+
+  if (enabled) {
+    if (existing[DEFAULT_ASSOC_PATTERN] !== undefined) return
+    await workbench.update(
+      'editorAssociations',
+      { ...existing, [DEFAULT_ASSOC_PATTERN]: NOTEBOOK_VIEW_TYPE },
+      vscode.ConfigurationTarget.Global,
+    )
+    return
+  }
+
+  if (existing[DEFAULT_ASSOC_PATTERN] === NOTEBOOK_VIEW_TYPE) {
+    const next = { ...existing }
+    delete next[DEFAULT_ASSOC_PATTERN]
+    await workbench.update('editorAssociations', next, vscode.ConfigurationTarget.Global)
+  }
+}
+
 /** 扩展激活入口 */
 export function activate(context: vscode.ExtensionContext): void {
   const editorProvider = new PromptEditorProvider(context.extensionUri)
   const treeProvider = new PromptTreeProvider()
-  const textModeUris = new Set<string>()
-  const redirectingUris = new Set<string>()
 
-  /** 打开普通文本标签页的提示词文件时，默认接管切换为 Notebook 视图 */
-  const takeoverIfPromptEditor = async (editor: vscode.TextEditor | undefined): Promise<void> => {
-    if (!editor) return
-    const uri = editor.document.uri
-    if (uri.scheme !== 'file') return
-    if (!isPromptFileName(fileNameOf(uri))) return
-    const key = uri.toString()
-    if (textModeUris.has(key) || redirectingUris.has(key)) return
-
-    const activeTab = vscode.window.tabGroups.activeTabGroup.activeTab
-    if (!(activeTab?.input instanceof vscode.TabInputText)) return
-    if (activeTab.input.uri.toString() !== key) return
-
-    redirectingUris.add(key)
-    try {
-      await vscode.commands.executeCommand('vscode.openWith', uri, NOTEBOOK_VIEW_TYPE)
-      if (!activeTab.isDirty) {
-        await vscode.window.tabGroups.close(activeTab)
-      }
-    } finally {
-      redirectingUris.delete(key)
-    }
-  }
+  void syncDefaultEditorAssociation()
 
   const watcher = vscode.workspace.createFileSystemWatcher('**/*.{md,MD,Md,mD}')
   const refreshIfPrompt = (uri: vscode.Uri): void => {
@@ -94,14 +97,13 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
     vscode.window.registerTreeDataProvider('promptsManager.files', treeProvider),
     vscode.workspace.onDidChangeWorkspaceFolders(() => treeProvider.refresh()),
+    vscode.workspace.onDidChangeConfiguration((event) => {
+      if (event.affectsConfiguration('promptsManager.defaultEditor')) {
+        void syncDefaultEditorAssociation()
+      }
+    }),
     vscode.workspace.onDidSaveTextDocument((doc) => {
       if (isPromptFileName(fileNameOf(doc.uri))) treeProvider.refresh()
-    }),
-    vscode.window.onDidChangeActiveTextEditor((editor) => {
-      void takeoverIfPromptEditor(editor)
-    }),
-    vscode.workspace.onDidCloseTextDocument((doc) => {
-      textModeUris.delete(doc.uri.toString())
     }),
     treeProvider,
     watcher,
@@ -109,29 +111,36 @@ export function activate(context: vscode.ExtensionContext): void {
       'promptsManager.jumpToBlock',
       async (uri: vscode.Uri, blockIndex: number) => {
         if (!(uri instanceof vscode.Uri) || typeof blockIndex !== 'number') return
-        textModeUris.delete(uri.toString())
         await editorProvider.jumpToBlock(uri, blockIndex)
       },
     ),
     vscode.commands.registerCommand('promptsManager.openAsNotebook', async (arg?: unknown) => {
       const uri = resolveTargetUri(arg)
       if (!uri) return
-      textModeUris.delete(uri.toString())
+      const prevTab = vscode.window.tabGroups.activeTabGroup.activeTab
       await vscode.commands.executeCommand('vscode.openWith', uri, NOTEBOOK_VIEW_TYPE)
+      if (
+        prevTab &&
+        prevTab.input instanceof vscode.TabInputText &&
+        prevTab.input.uri.toString() === uri.toString() &&
+        !prevTab.isDirty
+      ) {
+        await vscode.window.tabGroups.close(prevTab)
+      }
     }),
     vscode.commands.registerCommand('promptsManager.openAsText', async (arg?: unknown) => {
-      const uri = resolveTargetUri(arg)
-      if (!uri) return
-      textModeUris.add(uri.toString())
-      await vscode.commands.executeCommand('vscode.openWith', uri, 'default')
+      if (arg instanceof PromptFileItem || arg instanceof vscode.Uri) {
+        const uri = arg instanceof PromptFileItem ? arg.resourceUri : arg
+        await vscode.commands.executeCommand('vscode.openWith', uri, 'default')
+        return
+      }
+      await vscode.commands.executeCommand('workbench.action.reopenTextEditor')
     }),
     vscode.commands.registerCommand('promptsManager.createPromptFile', () =>
       createPromptFile(treeProvider),
     ),
     vscode.commands.registerCommand('promptsManager.refreshFiles', () => treeProvider.refresh()),
   )
-
-  void takeoverIfPromptEditor(vscode.window.activeTextEditor)
 }
 
 /** 扩展停用 */

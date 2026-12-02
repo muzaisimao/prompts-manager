@@ -120,6 +120,11 @@
     "configuration": {
       "title": "Prompts Manager",
       "properties": {
+        "promptsManager.defaultEditor": {
+          "type": "boolean",
+          "default": true,
+          "description": "默认使用 Prompts Manager 打开 PROMPT.md / PROMPTS.md（自动维护 workbench.editorAssociations，不影响其他 Markdown 文件）"
+        },
         "promptsManager.autoMarkSent": {
           "type": "boolean",
           "default": true,

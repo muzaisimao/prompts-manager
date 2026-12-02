@@ -1,63 +1,65 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
-  <!-- 满幅圆角白底（无外边距） -->
-  <rect x="0" y="0" width="1024" height="1024" rx="232" fill="#FFFFFF" />
+  <!-- macOS HIG 规范：1024 画布内居中 824×824 圆角矩形（圆角半径 185，22.5%） -->
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#FFFFFF" stroke="#E2EAF6" stroke-width="6" />
 
-  <!-- 笔记本外框（右下角留出纸飞机缺口） -->
-  <path
-    d="M 524 786
-       H 336
-       A 96 96 0 0 1 240 690
-       V 302
-       A 96 96 0 0 1 336 206
-       H 674
-       A 96 96 0 0 1 770 302
-       V 502"
-    stroke="#0058F5"
-    stroke-width="52"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
+  <g transform="translate(100, 100) scale(0.8046875)">
+    <!-- 笔记本外框（右下角留出纸飞机缺口） -->
+    <path
+      d="M 524 786
+         H 336
+         A 96 96 0 0 1 240 690
+         V 302
+         A 96 96 0 0 1 336 206
+         H 674
+         A 96 96 0 0 1 770 302
+         V 502"
+      stroke="#0058F5"
+      stroke-width="54"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
 
-  <!-- 左侧装订环（白色留白 + 蓝色圆头环） -->
-  <line x1="164" y1="354" x2="294" y2="354" stroke="#FFFFFF" stroke-width="86" stroke-linecap="round" />
-  <line x1="168" y1="354" x2="290" y2="354" stroke="#0058F5" stroke-width="52" stroke-linecap="round" />
+    <!-- 左侧装订环（白色留白 + 蓝色圆头环） -->
+    <line x1="164" y1="354" x2="294" y2="354" stroke="#FFFFFF" stroke-width="88" stroke-linecap="round" />
+    <line x1="168" y1="354" x2="290" y2="354" stroke="#0058F5" stroke-width="54" stroke-linecap="round" />
 
-  <line x1="164" y1="556" x2="294" y2="556" stroke="#FFFFFF" stroke-width="86" stroke-linecap="round" />
-  <line x1="168" y1="556" x2="290" y2="556" stroke="#0058F5" stroke-width="52" stroke-linecap="round" />
+    <line x1="164" y1="556" x2="294" y2="556" stroke="#FFFFFF" stroke-width="88" stroke-linecap="round" />
+    <line x1="168" y1="556" x2="290" y2="556" stroke="#0058F5" stroke-width="54" stroke-linecap="round" />
 
-  <!-- 内部 Prompt 分块（3 个圆角提示词块，首块带选中高亮条） -->
-  <rect x="352" y="298" width="322" height="114" rx="26" fill="#DCE8FF" />
-  <rect x="352" y="298" width="28" height="114" rx="14" fill="#0058F5" />
-  <line x1="414" y1="355" x2="622" y2="355" stroke="#0058F5" stroke-width="24" stroke-linecap="round" opacity="0.7" />
+    <!-- 内部 Prompt 分块（3 个圆角提示词块，首块带选中高亮条） -->
+    <rect x="352" y="298" width="322" height="114" rx="26" fill="#DCE8FF" />
+    <rect x="352" y="298" width="28" height="114" rx="14" fill="#0058F5" />
+    <line x1="414" y1="355" x2="622" y2="355" stroke="#0058F5" stroke-width="24" stroke-linecap="round" opacity="0.7" />
 
-  <rect x="352" y="446" width="322" height="106" rx="26" fill="#E9F1FF" />
-  <rect x="352" y="446" width="28" height="106" rx="14" fill="#6BA0FF" />
-  <line x1="414" y1="499" x2="582" y2="499" stroke="#6BA0FF" stroke-width="22" stroke-linecap="round" />
+    <rect x="352" y="446" width="322" height="106" rx="26" fill="#E9F1FF" />
+    <rect x="352" y="446" width="28" height="106" rx="14" fill="#6BA0FF" />
+    <line x1="414" y1="499" x2="582" y2="499" stroke="#6BA0FF" stroke-width="22" stroke-linecap="round" />
 
-  <rect x="352" y="586" width="184" height="96" rx="24" fill="#E9F1FF" />
-  <rect x="352" y="586" width="28" height="96" rx="14" fill="#99BEFF" />
+    <rect x="352" y="586" width="184" height="96" rx="24" fill="#E9F1FF" />
+    <rect x="352" y="586" width="28" height="96" rx="14" fill="#99BEFF" />
 
-  <!-- 右下角纸飞机（发送） -->
-  <g stroke="#0058F5" stroke-width="48" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M 548 672 L 854 558 L 740 864 L 670 742 Z" fill="#FFFFFF" />
-    <line x1="840" y1="572" x2="670" y2="742" />
+    <!-- 右下角纸飞机（发送） -->
+    <g stroke="#0058F5" stroke-width="50" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M 548 672 L 854 558 L 740 864 L 670 742 Z" fill="#FFFFFF" />
+      <line x1="840" y1="572" x2="670" y2="742" />
+    </g>
+
+    <!-- AI 四角星 -->
+    <path
+      d="M 858 370
+         Q 858 438 926 438
+         Q 858 438 858 506
+         Q 858 438 790 438
+         Q 858 438 858 370 Z"
+      fill="#0058F5"
+    />
+    <path
+      d="M 896 714
+         Q 896 750 932 750
+         Q 896 750 896 786
+         Q 896 750 860 750
+         Q 896 750 896 714 Z"
+      fill="#6BA0FF"
+    />
   </g>
-
-  <!-- AI 四角星 -->
-  <path
-    d="M 858 370
-       Q 858 438 926 438
-       Q 858 438 858 506
-       Q 858 438 790 438
-       Q 858 438 858 370 Z"
-    fill="#0058F5"
-  />
-  <path
-    d="M 896 714
-       Q 896 750 932 750
-       Q 896 750 896 786
-       Q 896 750 860 750
-       Q 896 750 896 714 Z"
-    fill="#6BA0FF"
-  />
 </svg>
