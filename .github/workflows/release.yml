@@ -32,7 +32,7 @@ jobs:
           - platform: windows-latest
             args: --bundles nsis
             artifact: apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
-          - platform: macos-14
+          - platform: macos-latest
             args: --bundles dmg
             artifact: apps/desktop/src-tauri/target/release/bundle/dmg/*_aarch64.dmg
     runs-on: ${{ matrix.platform }}
