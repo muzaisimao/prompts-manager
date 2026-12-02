@@ -21,6 +21,11 @@ jobs:
         with:
           name: Prompts Manager ${{ github.ref_name }}
           generate_release_notes: true
+          body: |
+            > **macOS 安装提示**：安装包暂未签名，若提示「已损坏，无法打开。你应该将它移到废纸篓」，请先拖入「应用程序」文件夹，再在终端执行：
+            > ```bash
+            > xattr -cr "/Applications/Prompts Manager.app"
+            > ```
 
   build-desktop:
     needs: create-release
