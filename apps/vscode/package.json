@@ -2,7 +2,7 @@
   "name": "prompts-manager",
   "displayName": "Prompts Manager",
   "description": "以 Notebook 的方式管理 PROMPT.md 中的 AI 提示词",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "muzaisimao",
   "license": "MIT",
   "repository": {

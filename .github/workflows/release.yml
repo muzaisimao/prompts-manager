@@ -70,6 +70,7 @@ jobs:
     needs: create-release
     if: always() && (needs.create-release.result == 'success' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
+    environment: EXT_PAT
     steps:
       - uses: actions/checkout@v4
 
