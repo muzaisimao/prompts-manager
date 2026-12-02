@@ -121,4 +121,5 @@ jobs:
             echo "未配置 OVSX_PAT，跳过 Open VSX 发布"
             exit 0
           fi
+          npx ovsx create-namespace muzaisimao -p "$OVSX_PAT" || true
           npx ovsx publish apps/vscode/*.vsix -p "$OVSX_PAT"
